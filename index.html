@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>家用小幫手</title>
+<style>
+  html{font-size:16px;}
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"PingFang HK","Heiti TC","Microsoft JhengHei",sans-serif;
+    background:#fff8e7;
+    color:#222;
+    padding-bottom:5.5rem;
+  }
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:center; gap:.5rem;
+    background:#fff3cd; padding:.4rem; border-bottom:2px solid #eee;
+  }
+  .topbar span{font-size:1rem;}
+  .page{display:none; padding:1rem;}
+  .page.active{display:block;}
+  h2{font-size:1.6rem; text-align:center; margin:.3rem 0 1rem;}
+  .clock{font-size:3.6rem; text-align:center; font-weight:bold; letter-spacing:2px;}
+  .date-big{font-size:1.7rem; text-align:center; margin:.3rem 0;}
+  .lunar-big{font-size:1.4rem; text-align:center; color:#d9480f; font-weight:bold;}
+  .card{
+    background:#fff; border-radius:1rem; padding:1rem;
+    margin:1rem auto; max-width:30rem;
+    box-shadow:0 2px 6px rgba(0,0,0,.15);
+  }
+  .festival-main{font-size:1.5rem; font-weight:bold; color:#d9480f; text-align:center;}
+  .festival-sub{font-size:1.1rem; color:#555; margin-top:.3rem; text-align:center;}
+  nav.bottom{
+    position:fixed; bottom:0; left:0; right:0;
+    display:flex; background:#333; z-index:40;
+  }
+  nav.bottom button{
+    flex:1; padding:.7rem 0; background:none; border:none; color:#fff;
+    font-size:1rem; line-height:1.4;
+  }
+  nav.bottom button.active{background:#d9480f;}
+  button.big-btn{
+    font-size:1.2rem; padding:.7rem 1.1rem; border-radius:.8rem;
+    border:none; background:#d9480f; color:#fff; margin:.3rem .2rem;
+  }
+  input[type=text], input[type=number], input[type=time]{
+    font-size:1.3rem; padding:.6rem; border-radius:.6rem;
+    border:1px solid #ccc; width:100%; margin:.4rem 0;
+  }
+  .med-item, .shop-item{
+    display:flex; align-items:center; background:#fff;
+    border-radius:.8rem; padding:.9rem; margin:.5rem 0; font-size:1.3rem;
+  }
+  .med-item input[type=checkbox], .shop-item input[type=checkbox]{
+    width:2.1rem; height:2.1rem; margin-right:.9rem; flex-shrink:0;
+  }
+  .quick-items{display:flex; flex-wrap:wrap; justify-content:center; margin-bottom:.8rem;}
+  .quick-items button{background:#2f9e44;}
+  table{width:100%; border-collapse:collapse; font-size:1.1rem; margin-top:.5rem;}
+  td, th{border-bottom:1px solid #ddd; padding:.5rem; text-align:center;}
+  #alert-banner{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
+    align-items:center; justify-content:center; z-index:999;
+  }
+  canvas{width:100%; height:16rem; display:block;}
+  .input-row{display:flex; gap:.4rem; align-items:center;}
+  .input-row input{flex:1;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>字體大小：</span>
+  <button class="big-btn" id="font-minus" style="padding:.3rem 1rem;">A-</button>
+  <button class="big-btn" id="font-plus" style="padding:.3rem 1rem;">A+</button>
+</div>
+
+<!-- 首頁 -->
+<div class="page active" id="page-home">
+  <h2>🏠 今日</h2>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="date-big" id="date-big">載入中...</div>
+  <div class="lunar-big" id="lunar-big"></div>
+  <div class="card" id="festival-box">載入節日資料中...</div>
+</div>
+
+<!-- 食藥 -->
+<div class="page" id="page-med">
+  <h2>💊 食藥提醒</h2>
+  <div class="card">
+    <input type="text" id="med-name" placeholder="藥名 (例：血壓藥)">
+    <input type="time" id="med-time">
+    <input type="text" id="med-note" placeholder="備註 (例：早餐後)">
+    <button class="big-btn" id="med-add-btn" style="width:100%;">➕ 新增提醒</button>
+  </div>
+  <div id="med-list"></div>
+</div>
+
+<!-- 清單 -->
+<div class="page" id="page-shop">
+  <h2>📝 購物 / 事項清單</h2>
+  <div class="card">
+    <div class="quick-items" id="quick-items"></div>
+    <div class="input-row">
+      <input type="text" id="shop-input" placeholder="輸入其他項目...">
+      <button class="big-btn" id="shop-add-btn">➕</button>
+    </div>
+    <button class="big-btn" id="shop-clear-btn" style="background:#999; width:100%; margin-top:.5rem;">🗑️ 清走已打勾項目</button>
+  </div>
+  <div id="shop-list"></div>
+</div>
+
+<!-- 體重 -->
+<div class="page" id="page-weight">
+  <h2>⚖️ 體重紀錄</h2>
+  <div class="card">
+    <div class="input-row">
+      <input type="number" id="weight-input" placeholder="輸入體重 (公斤 kg)" step="0.1">
+      <button class="big-btn" id="weight-add-btn">➕ 記錄</button>
+    </div>
+  </div>
+  <div class="card">
+    <canvas id="weight-canvas"></canvas>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>日期</th><th>公斤 kg</th><th>英磅 lb</th><th></th></tr></thead>
+      <tbody id="weight-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<nav class="bottom">
+  <button data-page="home" class="active">🏠<br>首頁</button>
+  <button data-page="med">💊<br>食藥</button>
+  <button data-page="shop">📝<br>清單</button>
+  <button data-page="weight">⚖️<br>體重</button>
+</nav>
+
+<div id="alert-banner"></div>
+
+<script>
+/* ===================== 字體大小調整 ===================== */
+let fontScale = parseFloat(localStorage.getItem('fontScale')||'1');
+function applyFontScale(){
+  document.documentElement.style.fontSize = (16*fontScale)+'px';
+  localStorage.setItem('fontScale', fontScale);
+}
+document.getElementById('font-plus').onclick = ()=>{ fontScale=Math.min(1.6, fontScale+0.1); applyFontScale(); };
+document.getElementById('font-minus').onclick = ()=>{ fontScale=Math.max(0.8, fontScale-0.1); applyFontScale(); };
+applyFontScale();
+
+/* ===================== 分頁切換 ===================== */
+document.querySelectorAll('nav.bottom button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+  });
+});
+
+/* ===================== 農曆換算 (1900-2100 通用算法) ===================== */
+const lunarInfo=[
+0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b5a0,0x195a6,
+0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0,
+0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+0x0d520
+];
+function leapMonth(y){ return lunarInfo[y-1900] & 0xf; }
+function leapDays(y){ return leapMonth(y) ? ((lunarInfo[y-1900]&0x10000)?30:29) : 0; }
+function monthDays(y,m){ return (lunarInfo[y-1900] & (0x10000>>m)) ? 30:29; }
+function lYearDays(y){
+  let sum=348;
+  for(let i=0x8000;i>0x8;i>>=1){ sum += (lunarInfo[y-1900]&i)?1:0; }
+  return sum+leapDays(y);
+}
+const LUNAR_EPOCH = Date.UTC(1900,0,31); // 1900-01-31 = 農曆1900年正月初一
+function solar2lunar(date){
+  const utcTarget = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  let offset = Math.round((utcTarget - LUNAR_EPOCH)/86400000);
+  let y=1900;
+  while(y<2100){
+    const yd = lYearDays(y);
+    if(offset<yd) break;
+    offset -= yd; y++;
+  }
+  const leapM = leapMonth(y);
+  let month=1, isLeap=false;
+  while(true){
+    let md = isLeap ? leapDays(y) : monthDays(y,month);
+    if(offset<md) break;
+    offset -= md;
+    if(isLeap){ isLeap=false; month++; }
+    else if(leapM>0 && month===leapM){ isLeap=true; }
+    else { month++; }
+  }
+  return {year:y, month, day:offset+1, isLeap};
+}
+const CN_MONTH=["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"];
+function cnDay(d){
+  const c=['一','二','三','四','五','六','七','八','九','十'];
+  if(d<=10) return '初'+c[d-1];
+  if(d<20) return '十'+c[d-11];
+  if(d===20) return '二十';
+  if(d<30) return '廿'+c[d-21];
+  return '三十';
+}
+
+/* ===================== 節日計算 ===================== */
+const LUNAR_FESTIVALS=[
+  {name:'農曆新年',m:1,d:1,emoji:'🧨'},
+  {name:'元宵節',m:1,d:15,emoji:'🏮'},
+  {name:'端午節',m:5,d:5,emoji:'🛶'},
+  {name:'中元節',m:7,d:15,emoji:'🙏'},
+  {name:'中秋節',m:8,d:15,emoji:'🥮'},
+  {name:'重陽節',m:9,d:9,emoji:'🧓'},
+];
+function nthSunday(year,month,n,today){
+  let d=new Date(year, month-1, 1), count=0;
+  while(true){
+    if(d.getDay()===0){ count++; if(count===n) break; }
+    d.setDate(d.getDate()+1);
+  }
+  if(d<today) return nthSunday(year+1, month, n, today);
+  return d;
+}
+function findUpcomingFestivals(){
+  const today=new Date(); today.setHours(0,0,0,0);
+  const results=[]; const found={}; let cnyDate=null;
+  for(let i=0;i<=400;i++){
+    const d=new Date(today); d.setDate(d.getDate()+i);
+    const lu=solar2lunar(d);
+    if(!lu.isLeap){
+      LUNAR_FESTIVALS.forEach(f=>{
+        if(!found[f.name] && lu.month===f.m && lu.day===f.d){
+          found[f.name]=true;
+          results.push({name:f.name+' '+f.emoji, date:d});
+          if(f.name==='農曆新年' && !cnyDate) cnyDate=new Date(d);
+        }
+      });
+    }
+  }
+  if(cnyDate){
+    const eve=new Date(cnyDate); eve.setDate(eve.getDate()-1);
+    if(eve>=today) results.push({name:'年三十 團年飯 🍲', date:eve});
+  }
+  const fixed=[
+    {name:'元旦 🎉', m:1, d:1},
+    {name:'國慶日 🇨🇳', m:10, d:1},
+    {name:'聖誕節 🎄', m:12, d:25},
+  ];
+  const foundFixed={};
+  for(let y=today.getFullYear(); y<=today.getFullYear()+1; y++){
+    fixed.forEach(f=>{
+      if(foundFixed[f.name]) return;
+      const d=new Date(y, f.m-1, f.d);
+      if(d>=today){ foundFixed[f.name]=true; results.push({name:f.name, date:d}); }
+    });
+  }
+  results.push({name:'母親節 💐', date:nthSunday(today.getFullYear(),5,2,today)});
+  results.push({name:'父親節 👔', date:nthSunday(today.getFullYear(),6,3,today)});
+  return results.filter(r=>r.date>=today).sort((a,b)=>a.date-b.date);
+}
+function renderFestivals(){
+  const list=findUpcomingFestivals().slice(0,4);
+  const box=document.getElementById('festival-box');
+  if(list.length===0){ box.innerHTML='暫時無節日資料'; return; }
+  const today=new Date(); today.setHours(0,0,0,0);
+  const next=list[0];
+  const diff=Math.round((next.date-today)/86400000);
+  let main = diff===0 ? `🎊 今日就係 ${next.name}！` : `下個節日：${next.name}　仲有 ${diff} 日`;
+  let rest = list.slice(1).map(f=>{
+    const d=Math.round((f.date-today)/86400000);
+    return `<div class="festival-sub">${f.name}　${d}日後 (${f.date.getMonth()+1}月${f.date.getDate()}日)</div>`;
+  }).join('');
+  box.innerHTML = `<div class="festival-main">${main}</div>${rest}`;
+}
+
+/* ===================== 時鐘 + 日期 ===================== */
+function updateClock(){
+  const now=new Date();
+  const p2=n=>String(n).padStart(2,'0');
+  document.getElementById('clock').textContent = `${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
+  const weekdays=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  document.getElementById('date-big').textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
+  const lu=solar2lunar(now);
+  document.getElementById('lunar-big').textContent =
+    `農曆 ${lu.isLeap?'閏':''}${CN_MONTH[lu.month-1]}${cnDay(lu.day)}`;
+}
+setInterval(updateClock,1000);
+
+/* ===================== 食藥提醒 ===================== */
+function loadMeds(){ return JSON.parse(localStorage.getItem('meds')||'[]'); }
+function saveMeds(m){ localStorage.setItem('meds', JSON.stringify(m)); }
+function renderMeds(){
+  const meds=loadMeds().sort((a,b)=>a.time.localeCompare(b.time));
+  const todayStr=new Date().toDateString();
+  const container=document.getElementById('med-list');
+  container.innerHTML='';
+  if(meds.length===0){ container.innerHTML='<div class="card" style="text-align:center;color:#999;">暫時未有食藥提醒</div>'; return; }
+  meds.forEach(med=>{
+    const takenToday = med.lastTaken===todayStr;
+    const div=document.createElement('div');
+    div.className='med-item';
+    div.innerHTML = `
+      <input type="checkbox" ${takenToday?'checked':''} onchange="toggleMedTaken('${med.id}', this.checked)">
+      <div style="flex:1">
+        <div style="font-size:1.4rem;font-weight:bold;">${med.name}</div>
+        <div style="font-size:1.1rem;color:#666;">⏰ ${med.time}${med.note?(' · '+med.note):''}</div>
+      </div>
+      <button class="big-btn" style="background:#999;padding:.5rem .8rem;" onclick="deleteMed('${med.id}')">刪除</button>`;
+    container.appendChild(div);
+  });
+}
+function toggleMedTaken(id, checked){
+  const meds=loadMeds(); const med=meds.find(m=>m.id===id);
+  if(med) med.lastTaken = checked ? new Date().toDateString() : null;
+  saveMeds(meds);
+}
+function deleteMed(id){
+  if(!confirm('確定要刪除呢個食藥提醒？')) return;
+  saveMeds(loadMeds().filter(m=>m.id!==id));
+  renderMeds();
+}
+document.getElementById('med-add-btn').addEventListener('click', ()=>{
+  const name=document.getElementById('med-name').value.trim();
+  const time=document.getElementById('med-time').value;
+  const note=document.getElementById('med-note').value.trim();
+  if(!name||!time){ alert('請填寫藥名同時間'); return; }
+  const meds=loadMeds();
+  meds.push({id:Date.now().toString(), name, time, note, lastTaken:null});
+  saveMeds(meds);
+  document.getElementById('med-name').value='';
+  document.getElementById('med-note').value='';
+  renderMeds();
+});
+window.__alertedMeds = {};
+function triggerMedAlert(med){
+  const todayStr=new Date().toDateString();
+  if(window.__alertedMeds[med.id]===todayStr) return;
+  window.__alertedMeds[med.id]=todayStr;
+  if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]);
+  try{
+    const msg=new SpeechSynthesisUtterance('而家係食藥時間，請食 '+med.name);
+    msg.lang='zh-HK'; speechSynthesis.speak(msg);
+  }catch(e){}
+  const banner=document.getElementById('alert-banner');
+  banner.style.display='flex';
+  banner.innerHTML = `
+    <div style="background:#d9480f;color:#fff;padding:1.6rem;border-radius:1.2rem;text-align:center;max-width:85%;">
+      <div style="font-size:1.6rem;font-weight:bold;">⏰ 食藥時間到！</div>
+      <div style="font-size:1.4rem;margin:.6rem 0;">${med.name} ${med.note?('('+med.note+')'):''}</div>
+      <button class="big-btn" style="background:#fff;color:#d9480f;font-size:1.3rem;" onclick="confirmMedTaken('${med.id}')">我食咗 ✅</button>
+    </div>`;
+}
+function confirmMedTaken(medId){
+  toggleMedTaken(medId, true);
+  document.getElementById('alert-banner').style.display='none';
+  renderMeds();
+}
+setInterval(()=>{
+  const now=new Date();
+  const hhmm=now.toTimeString().slice(0,5);
+  const todayStr=now.toDateString();
+  loadMeds().forEach(med=>{
+    if(med.time<=hhmm && med.lastTaken!==todayStr){
+      triggerMedAlert(med);
+    }
+  });
+}, 20000);
+
+/* ===================== 購物/事項清單 ===================== */
+const QUICK_ITEMS=['米','菜','豉油','雞蛋','水果','廁紙','牛奶','麵包'];
+function renderQuick(){
+  const box=document.getElementById('quick-items');
+  box.innerHTML='';
+  QUICK_ITEMS.forEach(item=>{
+    const btn=document.createElement('button');
+    btn.className='big-btn';
+    btn.textContent=item;
+    btn.onclick=()=>addShopItem(item);
+    box.appendChild(btn);
+  });
+}
+function loadShop(){ return JSON.parse(localStorage.getItem('shopList')||'[]'); }
+function saveShop(s){ localStorage.setItem('shopList', JSON.stringify(s)); }
+function addShopItem(text){
+  if(!text) return;
+  const list=loadShop();
+  list.push({id:Date.now().toString()+Math.random(), text, done:false});
+  saveShop(list); renderShop();
+}
+document.getElementById('shop-add-btn').onclick=()=>{
+  const input=document.getElementById('shop-input');
+  addShopItem(input.value.trim());
+  input.value='';
+};
+function renderShop(){
+  const list=loadShop();
+  const container=document.getElementById('shop-list');
+  container.innerHTML='';
+  list.forEach(item=>{
+    const div=document.createElement('div');
+    div.className='shop-item';
+    div.innerHTML=`
+      <input type="checkbox" ${item.done?'checked':''} onchange="toggleShop('${item.id}', this.checked)">
+      <div style="flex:1; ${item.done?'text-decoration:line-through;color:#999;':''}">${item.text}</div>
+      <button class="big-btn" style="background:#999;padding:.5rem .8rem;" onclick="deleteShop('${item.id}')">刪除</button>`;
+    container.appendChild(div);
+  });
+}
+function toggleShop(id, checked){
+  const list=loadShop(); const it=list.find(i=>i.id===id);
+  if(it) it.done=checked;
+  saveShop(list); renderShop();
+}
+function deleteShop(id){
+  saveShop(loadShop().filter(i=>i.id!==id)); renderShop();
+}
+document.getElementById('shop-clear-btn').onclick=()=>{
+  if(confirm('清走所有已打勾嘅項目？')){
+    saveShop(loadShop().filter(i=>!i.done)); renderShop();
+  }
+};
+
+/* ===================== 體重紀錄 ===================== */
+function loadWeights(){ return JSON.parse(localStorage.getItem('weights')||'[]'); }
+function saveWeights(w){ localStorage.setItem('weights', JSON.stringify(w)); }
+document.getElementById('weight-add-btn').onclick=()=>{
+  const val=parseFloat(document.getElementById('weight-input').value);
+  if(!val || val<=0){ alert('請輸入正確體重(公斤)'); return; }
+  const list=loadWeights().filter(w=>w.date!==new Date().toISOString().slice(0,10));
+  list.push({date:new Date().toISOString().slice(0,10), kg:val});
+  saveWeights(list);
+  document.getElementById('weight-input').value='';
+  renderWeights();
+};
+function renderWeights(){
+  const list=loadWeights().sort((a,b)=>a.date.localeCompare(b.date));
+  const tbody=document.getElementById('weight-tbody');
+  tbody.innerHTML='';
+  list.slice().reverse().forEach(w=>{
+    const lb=(w.kg*2.20462).toFixed(1);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${w.date}</td><td>${w.kg.toFixed(1)}</td><td>${lb}</td>
+      <td><button class="big-btn" style="background:#999;padding:.3rem .6rem;font-size:.9rem;" onclick="deleteWeight('${w.date}')">刪除</button></td>`;
+    tbody.appendChild(tr);
+  });
+  drawWeightChart(list);
+}
+function deleteWeight(date){
+  saveWeights(loadWeights().filter(w=>w.date!==date));
+  renderWeights();
+}
+function drawWeightChart(list){
+  const canvas=document.getElementById('weight-canvas');
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width=canvas.clientWidth;
+  const h=canvas.height=256;
+  ctx.clearRect(0,0,w,h);
+  if(list.length<2){
+    ctx.font='18px sans-serif'; ctx.fillStyle='#999';
+    ctx.fillText('輸入多過一次體重先會有趨勢圖', 10, h/2);
+    return;
+  }
+  const data=list.slice(-20);
+  const kgs=data.map(d=>d.kg);
+  const min=Math.min(...kgs)-1, max=Math.max(...kgs)+1;
+  const padding=34;
+  const stepX=(w-padding*2)/(data.length-1);
+  const yPos=kg => h-padding - (kg-min)/(max-min)*(h-padding*2);
+  ctx.strokeStyle='#d9480f'; ctx.lineWidth=3; ctx.beginPath();
+  data.forEach((d,i)=>{
+    const x=padding+i*stepX, y=yPos(d.kg);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  data.forEach((d,i)=>{
+    const x=padding+i*stepX, y=yPos(d.kg);
+    ctx.fillStyle='#d9480f';
+    ctx.beginPath(); ctx.arc(x,y,5,0,2*Math.PI); ctx.fill();
+    ctx.fillStyle='#333'; ctx.font='13px sans-serif';
+    ctx.fillText(d.kg.toFixed(1), x-12, y-10);
+  });
+  ctx.fillStyle='#666'; ctx.font='12px sans-serif';
+  data.forEach((d,i)=>{
+    const x=padding+i*stepX;
+    ctx.fillText(d.date.slice(5), x-16, h-6);
+  });
+}
+
+/* ===================== 初始化 ===================== */
+updateClock();
+renderFestivals();
+renderMeds();
+renderQuick();
+renderShop();
+renderWeights();
+setInterval(renderFestivals, 3600000);
+window.addEventListener('resize', ()=>renderWeights());
+</script>
+</body>
+</html>
