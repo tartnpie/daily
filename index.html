@@ -7,136 +7,328 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>家用小幫手</title>
 <style>
-  html{font-size:16px;}
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    font-family:"PingFang HK","Heiti TC","Microsoft JhengHei",sans-serif;
-    background:#fff8e7;
-    color:#222;
-    padding-bottom:5.5rem;
+  :root {
+    color-scheme: light;
+    --bg: #e9f1f6;
+    --card: #ffffff;
+    --ink: #12263a;
+    --muted: #586a7a;
+    --line: #d7e2ea;
+    --sky: #1b6ca8;
+    --sky-soft: #e2eff8;
+    --dry: #1f7a4d;
+    --dry-soft: #e4f4ea;
+    --amber: #a85d00;
+    --amber-soft: #fff3d6;
+    --warn: #a3271f;
+    --warn-soft: #fdeceb;
   }
-  .topbar{
-    position:sticky; top:0; z-index:50;
-    display:flex; align-items:center; justify-content:center; gap:.5rem;
-    background:#fff3cd; padding:.4rem; border-bottom:2px solid #eee;
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang HK","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height: 1.6;
+    padding-bottom: 6rem;
   }
-  .topbar span{font-size:1rem;}
-  .page{display:none; padding:1rem;}
-  .page.active{display:block;}
-  h2{font-size:1.6rem; text-align:center; margin:.3rem 0 1rem;}
-  .clock{font-size:3.6rem; text-align:center; font-weight:bold; letter-spacing:2px;}
-  .date-big{font-size:1.7rem; text-align:center; margin:.3rem 0;}
-  .lunar-big{font-size:1.4rem; text-align:center; color:#d9480f; font-weight:bold;}
-  .card{
-    background:#fff; border-radius:1rem; padding:1rem;
-    margin:1rem auto; max-width:30rem;
-    box-shadow:0 2px 6px rgba(0,0,0,.15);
+  .wrap { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+
+  /* ===== Header ===== */
+  .top { display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+  .top h1 { margin:0; font-size:1.7rem; line-height:1.25; }
+  .top p { margin:.2rem 0 0; color:var(--muted); }
+  .font-ctrl { display:flex; gap:.4rem; }
+  button {
+    font:inherit; font-weight:600; color:#fff; background:var(--sky);
+    border:0; border-radius:999px; padding:.55rem 1.3rem; cursor:pointer;
   }
-  .festival-main{font-size:1.5rem; font-weight:bold; color:#d9480f; text-align:center;}
-  .festival-sub{font-size:1.1rem; color:#555; margin-top:.3rem; text-align:center;}
-  nav.bottom{
-    position:fixed; bottom:0; left:0; right:0;
-    display:flex; background:#333; z-index:40;
+  button:hover { background:#155a8d; }
+  button:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+  button:disabled { opacity:.6; cursor:wait; }
+  button.ghost { background:#fff; color:var(--sky); border:1.5px solid var(--sky); }
+  button.warn-btn { background:var(--warn); }
+  button.sm { padding:.35rem .9rem; font-size:.85rem; }
+
+  /* ===== Cards ===== */
+  .card {
+    background:var(--card); border-radius:20px; padding:1.4rem 1.5rem;
+    box-shadow:0 1px 2px rgba(18,38,58,.06), 0 8px 24px rgba(18,38,58,.06);
+    margin-bottom:1.5rem;
   }
-  nav.bottom button{
-    flex:1; padding:.7rem 0; background:none; border:none; color:#fff;
-    font-size:1rem; line-height:1.4;
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .card-head h2 { margin:0; font-size:1.3rem; }
+  .card-head span { color:var(--muted); font-size:.85rem; }
+  .status { color:var(--muted); padding:.5rem 0; }
+  .status.error { color:var(--warn); font-weight:600; }
+
+  /* ===== 首頁 時鐘/農曆 ===== */
+  .clock-big { font-size:3.6rem; font-weight:800; text-align:center; letter-spacing:2px; color:var(--sky); font-variant-numeric:tabular-nums; }
+  .date-line { text-align:center; font-size:1.3rem; margin-top:.2rem; }
+  .lunar-line { text-align:center; font-size:1.15rem; color:var(--amber); font-weight:700; margin-top:.2rem; }
+  .fest-main { text-align:center; font-size:1.3rem; font-weight:700; color:var(--sky); margin-top:1rem; }
+  .fest-sub { text-align:center; color:var(--muted); margin-top:.3rem; }
+
+  /* ===== Weather ===== */
+  .wx-main { display:grid; grid-template-columns:auto 1fr; gap:1.5rem; align-items:center; }
+  .wx-icon { margin:0; text-align:center; background:var(--sky-soft); border-radius:18px; padding:1rem 1.25rem; min-width:9.5rem; }
+  .wx-icon img { width:96px; height:96px; display:block; margin:0 auto; }
+  .wx-icon .emoji { font-size:4.2rem; line-height:1.2; display:block; }
+  .wx-icon figcaption { font-weight:700; font-size:1.15rem; margin-top:.35rem; }
+  .wx-stats { margin:0; display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+  .wx-stats div { min-width:0; }
+  .wx-stats dt { color:var(--muted); font-size:.9rem; }
+  .wx-stats dd { margin:0; font-weight:700; font-size:1.6rem; line-height:1.3; font-variant-numeric:tabular-nums; }
+  .wx-stats .now dd { font-size:3rem; line-height:1.1; color:var(--sky); }
+  .wx-stats small { font-size:.5em; font-weight:600; margin-left:.1em; }
+  .warnings { list-style:none; margin:1.1rem 0 0; padding:0; }
+  .warnings li { background:var(--warn-soft); color:var(--warn); border-radius:12px; padding:.6rem .9rem; margin-top:.5rem; font-weight:600; }
+  .rain { margin-top:1.1rem; border-radius:16px; padding:1rem 1.15rem; }
+  .rain.wet { background:var(--sky-soft); }
+  .rain.dry { background:var(--dry-soft); }
+  .rain h3 { margin:0; font-size:1.1rem; }
+  .rain.wet h3 { color:var(--sky); }
+  .rain.dry h3 { color:var(--dry); }
+  .chips { list-style:none; display:flex; flex-wrap:wrap; gap:.5rem; margin:.7rem 0 0; padding:0; }
+  .chips:empty { display:none; }
+  .chips li { background:#fff; border:1.5px solid var(--sky); color:var(--ink); border-radius:999px; padding:.25rem .85rem; font-weight:600; }
+  .rain p { margin:.6rem 0 0; color:var(--muted); font-size:.92rem; }
+  .rain p:empty { display:none; }
+  .forecast { margin:1.1rem 0 0; padding-top:1rem; border-top:1px solid var(--line); }
+  .forecast strong { display:block; font-size:.9rem; color:var(--muted); font-weight:600; }
+
+  /* ===== 表格 (食藥/體重共用) ===== */
+  table { width:100%; border-collapse:collapse; }
+  thead th { text-align:left; font-size:.9rem; color:var(--muted); font-weight:600; padding:.4rem .75rem; border-bottom:2px solid var(--line); white-space:nowrap; }
+  tbody th, tbody td { padding:.9rem .75rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom:0; }
+  tbody th { font-size:1.1rem; white-space:nowrap; }
+  .med { font-weight:700; font-size:1.15rem; }
+  .badge { display:inline-block; border-radius:999px; padding:.15rem .8rem; font-weight:600; font-size:.9rem; white-space:nowrap; }
+  .badge.empty { background:var(--amber-soft); color:var(--amber); }
+  .badge.after { background:var(--dry-soft); color:var(--dry); }
+  .badge.either { background:var(--sky-soft); color:var(--sky); }
+  .none { color:var(--muted); }
+  tr.next { background:var(--amber-soft); box-shadow:inset 5px 0 0 #e0a100; }
+  .next-tag { display:inline-block; margin-left:.5rem; background:#e0a100; color:#fff; border-radius:6px; padding:0 .45rem; font-size:.75rem; font-weight:700; vertical-align:middle; }
+  .take-btn { background:var(--dry); padding:.35rem .9rem; font-size:.9rem; }
+  .take-btn.done { background:#aab7bf; }
+  .del-btn { background:#fff; color:var(--warn); border:1.5px solid var(--warn); padding:.3rem .8rem; font-size:.85rem; }
+
+  @media (max-width:640px) {
+    .wx-main { grid-template-columns:1fr; }
+    .wx-stats { grid-template-columns:1fr 1fr; }
+    .wx-stats .now { grid-column:1 / -1; }
+    table, tbody, tr, tbody th, td { display:block; }
+    thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    tbody tr { border:1px solid var(--line); border-radius:14px; padding:.7rem 1rem; margin-bottom:.75rem; }
+    tbody th, tbody td { border:0; padding:.25rem 0; }
+    td { display:flex; gap:.75rem; align-items:baseline; flex-wrap:wrap; }
+    td::before { content:attr(data-label); color:var(--muted); font-size:.85rem; flex:none; min-width:5.2em; }
   }
-  nav.bottom button.active{background:#d9480f;}
-  button.big-btn{
-    font-size:1.2rem; padding:.7rem 1.1rem; border-radius:.8rem;
-    border:none; background:#d9480f; color:#fff; margin:.3rem .2rem;
+
+  /* ===== 表單 ===== */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-bottom:.8rem; }
+  .form-grid > .span2 { grid-column:1 / -1; }
+  label { font-size:.9rem; color:var(--muted); display:block; margin-bottom:.2rem; }
+  input[type=text], input[type=time], input[type=number], input[type=date] {
+    width:100%; font:inherit; font-size:1.1rem; padding:.55rem .7rem;
+    border:1.5px solid var(--line); border-radius:12px; background:#fff; color:var(--ink);
   }
-  input[type=text], input[type=number], input[type=time]{
-    font-size:1.3rem; padding:.6rem; border-radius:.6rem;
-    border:1px solid #ccc; width:100%; margin:.4rem 0;
+  select { width:100%; font:inherit; font-size:1.1rem; padding:.55rem .7rem; border:1.5px solid var(--line); border-radius:12px; background:#fff; }
+
+  /* ===== 食藥新增: 時間清單 + 快速選項 ===== */
+  .time-row { display:flex; gap:.5rem; margin-bottom:.5rem; align-items:center; }
+  .time-row input { flex:1; }
+  .preset-row { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.8rem; }
+  .preset-row button { background:#fff; color:var(--sky); border:1.5px solid var(--sky); }
+  .hint { color:var(--muted); font-size:.85rem; margin:.2rem 0 .8rem; }
+
+  /* ===== 清單 ===== */
+  .quick-row { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.8rem; }
+  .quick-row button { background:var(--sky-soft); color:var(--sky); border:1.5px solid var(--sky); }
+  .shop-row { display:flex; align-items:center; gap:.8rem; padding:.9rem .4rem; border-bottom:1px solid var(--line); font-size:1.2rem; }
+  .shop-row:last-child{border-bottom:0;}
+  .shop-row input[type=checkbox] { width:1.8rem; height:1.8rem; flex-shrink:0; }
+  .shop-row .txt { flex:1; }
+  .shop-row .txt.done { text-decoration:line-through; color:var(--muted); }
+
+  /* ===== 提示 banner ===== */
+  #alert-banner { display:none; position:fixed; inset:0; background:rgba(18,38,58,.55); align-items:center; justify-content:center; z-index:999; padding:1rem; }
+  .banner-box { background:var(--warn-soft); border:2px solid var(--warn); color:var(--warn); border-radius:20px; padding:1.6rem; text-align:center; max-width:90%; }
+  .banner-box h3 { margin:0 0 .5rem; font-size:1.5rem; }
+  .banner-box .name { font-size:1.3rem; font-weight:700; margin-bottom:1rem; color:var(--ink); }
+
+  /* ===== 體重圖 ===== */
+  canvas { width:100%; height:15rem; display:block; }
+
+  /* ===== 底部導航 ===== */
+  nav.bottom {
+    position:fixed; bottom:0; left:0; right:0; z-index:40;
+    display:flex; background:#fff; border-top:1px solid var(--line);
+    box-shadow:0 -2px 10px rgba(18,38,58,.08);
   }
-  .med-item, .shop-item{
-    display:flex; align-items:center; background:#fff;
-    border-radius:.8rem; padding:.9rem; margin:.5rem 0; font-size:1.3rem;
+  nav.bottom button {
+    flex:1; background:none; color:var(--muted); border-radius:0;
+    padding:.5rem 0 .4rem; font-size:.8rem; line-height:1.5;
   }
-  .med-item input[type=checkbox], .shop-item input[type=checkbox]{
-    width:2.1rem; height:2.1rem; margin-right:.9rem; flex-shrink:0;
-  }
-  .quick-items{display:flex; flex-wrap:wrap; justify-content:center; margin-bottom:.8rem;}
-  .quick-items button{background:#2f9e44;}
-  table{width:100%; border-collapse:collapse; font-size:1.1rem; margin-top:.5rem;}
-  td, th{border-bottom:1px solid #ddd; padding:.5rem; text-align:center;}
-  #alert-banner{
-    display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
-    align-items:center; justify-content:center; z-index:999;
-  }
-  canvas{width:100%; height:16rem; display:block;}
-  .input-row{display:flex; gap:.4rem; align-items:center;}
-  .input-row input{flex:1;}
+  nav.bottom button.active { color:var(--sky); font-weight:700; }
+  nav.bottom button:hover { background:var(--sky-soft); }
+
+  .page { display:none; }
+  .page.active { display:block; }
 </style>
 </head>
 <body>
 
-<div class="topbar">
-  <span>字體大小：</span>
-  <button class="big-btn" id="font-minus" style="padding:.3rem 1rem;">A-</button>
-  <button class="big-btn" id="font-plus" style="padding:.3rem 1rem;">A+</button>
-</div>
-
-<!-- 首頁 -->
-<div class="page active" id="page-home">
-  <h2>🏠 今日</h2>
-  <div class="clock" id="clock">--:--:--</div>
-  <div class="date-big" id="date-big">載入中...</div>
-  <div class="lunar-big" id="lunar-big"></div>
-  <div class="card" id="festival-box">載入節日資料中...</div>
-</div>
-
-<!-- 食藥 -->
-<div class="page" id="page-med">
-  <h2>💊 食藥提醒</h2>
-  <div class="card">
-    <input type="text" id="med-name" placeholder="藥名 (例：血壓藥)">
-    <input type="time" id="med-time">
-    <input type="text" id="med-note" placeholder="備註 (例：早餐後)">
-    <button class="big-btn" id="med-add-btn" style="width:100%;">➕ 新增提醒</button>
-  </div>
-  <div id="med-list"></div>
-</div>
-
-<!-- 清單 -->
-<div class="page" id="page-shop">
-  <h2>📝 購物 / 事項清單</h2>
-  <div class="card">
-    <div class="quick-items" id="quick-items"></div>
-    <div class="input-row">
-      <input type="text" id="shop-input" placeholder="輸入其他項目...">
-      <button class="big-btn" id="shop-add-btn">➕</button>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="page-title">家用小幫手</h1>
+      <p id="today"></p>
     </div>
-    <button class="big-btn" id="shop-clear-btn" style="background:#999; width:100%; margin-top:.5rem;">🗑️ 清走已打勾項目</button>
-  </div>
-  <div id="shop-list"></div>
-</div>
-
-<!-- 體重 -->
-<div class="page" id="page-weight">
-  <h2>⚖️ 體重紀錄</h2>
-  <div class="card">
-    <div class="input-row">
-      <input type="number" id="weight-input" placeholder="輸入體重 (公斤 kg)" step="0.1">
-      <button class="big-btn" id="weight-add-btn">➕ 記錄</button>
+    <div class="font-ctrl">
+      <button class="ghost sm" id="font-minus">A-</button>
+      <button class="ghost sm" id="font-plus">A+</button>
     </div>
-  </div>
-  <div class="card">
-    <canvas id="weight-canvas"></canvas>
-  </div>
-  <div class="card">
-    <table>
-      <thead><tr><th>日期</th><th>公斤 kg</th><th>英磅 lb</th><th></th></tr></thead>
-      <tbody id="weight-tbody"></tbody>
-    </table>
-  </div>
+  </header>
+
+  <!-- ============ 首頁 ============ -->
+  <section class="page active" id="page-home">
+    <div class="card">
+      <div class="clock-big" id="clock">--:--:--</div>
+      <div class="date-line" id="date-big">載入中...</div>
+      <div class="lunar-line" id="lunar-big"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>節日</h2><span>自動計算農曆節日</span></div>
+      <div id="festival-box">載入節日資料中...</div>
+    </div>
+  </section>
+
+  <!-- ============ 天氣 ============ -->
+  <section class="page" id="page-wx">
+    <div class="card">
+      <div class="card-head">
+        <h2>天氣</h2>
+        <span>資料來源:香港天文台 <span id="updated"></span></span>
+      </div>
+      <div style="text-align:right; margin-bottom:.8rem;">
+        <button id="refresh" type="button" class="ghost sm">🔄 更新天氣</button>
+      </div>
+      <div id="wx-status" class="status" role="status">載入天氣資料中…</div>
+      <div id="wx-body" hidden>
+        <div class="wx-main">
+          <figure class="wx-icon">
+            <img id="wx-img" alt="" width="96" height="96">
+            <span id="wx-emoji" class="emoji" hidden></span>
+            <figcaption id="wx-label"></figcaption>
+          </figure>
+          <dl class="wx-stats">
+            <div class="now"><dt>現時氣溫</dt><dd><span id="t-now">--</span><small>℃</small></dd></div>
+            <div><dt id="range-label">今日氣溫</dt><dd id="t-range">--</dd></div>
+            <div><dt>濕度</dt><dd><span id="rh">--</span><small>%</small></dd></div>
+          </dl>
+        </div>
+        <ul id="warnings" class="warnings"></ul>
+        <div id="rain" class="rain dry">
+          <h3 id="rain-title"></h3>
+          <ul id="rain-chips" class="chips"></ul>
+          <p id="rain-note"></p>
+        </div>
+        <p class="forecast"><strong id="fc-period">天文台天氣預測</strong><span id="fc-text"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 食藥時間表 ============ -->
+  <section class="page" id="page-med">
+    <div class="card">
+      <div class="card-head"><h2>食藥時間表</h2><span id="med-updated"></span></div>
+      <table id="meds">
+        <thead>
+          <tr><th>時間</th><th>藥物</th><th>劑量</th><th>空肚/餐後</th><th>備註</th><th>已食</th><th></th></tr>
+        </thead>
+        <tbody id="med-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>新增食藥提醒</h2></div>
+      <div class="form-grid">
+        <div><label>藥物名稱</label><input type="text" id="med-name" placeholder="例：血壓藥"></div>
+        <div><label>劑量</label><input type="text" id="med-dose" placeholder="例：1 粒"></div>
+        <div>
+          <label>空肚/餐後</label>
+          <select id="med-meal">
+            <option value="empty">空肚</option>
+            <option value="after">餐後</option>
+            <option value="either">餐前/後皆可</option>
+          </select>
+        </div>
+        <div><label>備註 (可留空)</label><input type="text" id="med-note" placeholder="例：會頭暈"></div>
+      </div>
+
+      <label>一日食幾次？撳下面快速設定，或自己逐個加時間</label>
+      <div class="preset-row">
+        <button type="button" data-preset="1">一日一次</button>
+        <button type="button" data-preset="2">一日兩次</button>
+        <button type="button" data-preset="3">一日三次</button>
+        <button type="button" data-preset="4">一日四次</button>
+      </div>
+      <div id="med-times-container"></div>
+      <button type="button" class="ghost sm" id="med-add-time" style="margin-bottom:.8rem;">➕ 加一個時間</button>
+      <div class="hint">提示：撳「一日三次」會自動幫你填 8:00 / 13:00 / 19:00，之後可自己改時間</div>
+
+      <button id="med-add-btn">➕ 新增提醒</button>
+    </div>
+  </section>
+
+  <!-- ============ 清單 ============ -->
+  <section class="page" id="page-shop">
+    <div class="card">
+      <div class="card-head"><h2>常用項目</h2></div>
+      <div class="quick-row" id="quick-items"></div>
+      <div class="form-grid">
+        <div class="span2">
+          <label>自訂項目</label>
+          <div style="display:flex; gap:.5rem;">
+            <input type="text" id="shop-input" placeholder="輸入其他項目...">
+            <button id="shop-add-btn" style="flex:none;">➕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>清單</h2><button class="ghost sm" id="shop-clear-btn">清走已剔項目</button></div>
+      <div id="shop-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ 體重 ============ -->
+  <section class="page" id="page-weight">
+    <div class="card">
+      <div class="card-head"><h2>記錄體重</h2></div>
+      <div class="form-grid">
+        <div><label>日期 (可改做之前嗰日補記)</label><input type="date" id="weight-date"></div>
+        <div><label>體重 (公斤 kg)</label><input type="number" id="weight-input" placeholder="例：62.5" step="0.1"></div>
+      </div>
+      <button id="weight-add-btn">➕ 記錄</button>
+    </div>
+    <div class="card"><canvas id="weight-canvas"></canvas></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>日期</th><th>公斤 kg</th><th>英磅 lb</th><th></th></tr></thead>
+        <tbody id="weight-tbody"></tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
 <nav class="bottom">
   <button data-page="home" class="active">🏠<br>首頁</button>
+  <button data-page="wx">🌤️<br>天氣</button>
   <button data-page="med">💊<br>食藥</button>
   <button data-page="shop">📝<br>清單</button>
   <button data-page="weight">⚖️<br>體重</button>
@@ -145,27 +337,36 @@
 <div id="alert-banner"></div>
 
 <script>
-/* ===================== 字體大小調整 ===================== */
+const $ = id => document.getElementById(id);
+
+/* ===================== 字體調整 ===================== */
 let fontScale = parseFloat(localStorage.getItem('fontScale')||'1');
-function applyFontScale(){
-  document.documentElement.style.fontSize = (16*fontScale)+'px';
-  localStorage.setItem('fontScale', fontScale);
-}
-document.getElementById('font-plus').onclick = ()=>{ fontScale=Math.min(1.6, fontScale+0.1); applyFontScale(); };
-document.getElementById('font-minus').onclick = ()=>{ fontScale=Math.max(0.8, fontScale-0.1); applyFontScale(); };
+function applyFontScale(){ document.documentElement.style.fontSize=(18*fontScale)+'px'; localStorage.setItem('fontScale',fontScale); }
+$('font-plus').onclick=()=>{ fontScale=Math.min(1.6,fontScale+0.1); applyFontScale(); };
+$('font-minus').onclick=()=>{ fontScale=Math.max(0.8,fontScale-0.1); applyFontScale(); };
 applyFontScale();
 
 /* ===================== 分頁切換 ===================== */
+const titles={home:'家用小幫手',wx:'天氣',med:'食藥時間表',shop:'購物 / 事項清單',weight:'體重紀錄'};
 document.querySelectorAll('nav.bottom button').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
+  btn.addEventListener('click',()=>{
     document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+    $('page-'+btn.dataset.page).classList.add('active');
+    $('page-title').textContent = titles[btn.dataset.page];
+    if(btn.dataset.page==='weight') renderWeights();
   });
 });
+$('today').textContent = new Date().toLocaleDateString('zh-HK',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
 
-/* ===================== 農曆換算 (1900-2100 通用算法) ===================== */
+/* ===================== 日期工具 ===================== */
+function todayISO(){
+  const d=new Date(); const p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+
+/* ===================== 農曆換算 ===================== */
 const lunarInfo=[
 0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
 0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
@@ -192,32 +393,23 @@ const lunarInfo=[
 function leapMonth(y){ return lunarInfo[y-1900] & 0xf; }
 function leapDays(y){ return leapMonth(y) ? ((lunarInfo[y-1900]&0x10000)?30:29) : 0; }
 function monthDays(y,m){ return (lunarInfo[y-1900] & (0x10000>>m)) ? 30:29; }
-function lYearDays(y){
-  let sum=348;
-  for(let i=0x8000;i>0x8;i>>=1){ sum += (lunarInfo[y-1900]&i)?1:0; }
-  return sum+leapDays(y);
-}
-const LUNAR_EPOCH = Date.UTC(1900,0,31); // 1900-01-31 = 農曆1900年正月初一
+function lYearDays(y){ let sum=348; for(let i=0x8000;i>0x8;i>>=1){ sum += (lunarInfo[y-1900]&i)?1:0; } return sum+leapDays(y); }
+const LUNAR_EPOCH = Date.UTC(1900,0,31);
 function solar2lunar(date){
   const utcTarget = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
   let offset = Math.round((utcTarget - LUNAR_EPOCH)/86400000);
   let y=1900;
-  while(y<2100){
-    const yd = lYearDays(y);
-    if(offset<yd) break;
-    offset -= yd; y++;
-  }
-  const leapM = leapMonth(y);
-  let month=1, isLeap=false;
+  while(y<2100){ const yd=lYearDays(y); if(offset<yd) break; offset-=yd; y++; }
+  const leapM=leapMonth(y); let month=1, isLeap=false;
   while(true){
-    let md = isLeap ? leapDays(y) : monthDays(y,month);
+    let md = isLeap?leapDays(y):monthDays(y,month);
     if(offset<md) break;
     offset -= md;
     if(isLeap){ isLeap=false; month++; }
     else if(leapM>0 && month===leapM){ isLeap=true; }
     else { month++; }
   }
-  return {year:y, month, day:offset+1, isLeap};
+  return {year:y,month,day:offset+1,isLeap};
 }
 const CN_MONTH=["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"];
 function cnDay(d){
@@ -229,22 +421,16 @@ function cnDay(d){
   return '三十';
 }
 
-/* ===================== 節日計算 ===================== */
+/* ===================== 節日 ===================== */
 const LUNAR_FESTIVALS=[
-  {name:'農曆新年',m:1,d:1,emoji:'🧨'},
-  {name:'元宵節',m:1,d:15,emoji:'🏮'},
-  {name:'端午節',m:5,d:5,emoji:'🛶'},
-  {name:'中元節',m:7,d:15,emoji:'🙏'},
-  {name:'中秋節',m:8,d:15,emoji:'🥮'},
-  {name:'重陽節',m:9,d:9,emoji:'🧓'},
+  {name:'農曆新年',m:1,d:1,emoji:'🧨'},{name:'元宵節',m:1,d:15,emoji:'🏮'},
+  {name:'端午節',m:5,d:5,emoji:'🛶'},{name:'中元節',m:7,d:15,emoji:'🙏'},
+  {name:'中秋節',m:8,d:15,emoji:'🥮'},{name:'重陽節',m:9,d:9,emoji:'🧓'},
 ];
 function nthSunday(year,month,n,today){
-  let d=new Date(year, month-1, 1), count=0;
-  while(true){
-    if(d.getDay()===0){ count++; if(count===n) break; }
-    d.setDate(d.getDate()+1);
-  }
-  if(d<today) return nthSunday(year+1, month, n, today);
+  let d=new Date(year,month-1,1), count=0;
+  while(true){ if(d.getDay()===0){ count++; if(count===n) break; } d.setDate(d.getDate()+1); }
+  if(d<today) return nthSunday(year+1,month,n,today);
   return d;
 }
 function findUpcomingFestivals(){
@@ -256,272 +442,509 @@ function findUpcomingFestivals(){
     if(!lu.isLeap){
       LUNAR_FESTIVALS.forEach(f=>{
         if(!found[f.name] && lu.month===f.m && lu.day===f.d){
-          found[f.name]=true;
-          results.push({name:f.name+' '+f.emoji, date:d});
+          found[f.name]=true; results.push({name:f.name+' '+f.emoji,date:d});
           if(f.name==='農曆新年' && !cnyDate) cnyDate=new Date(d);
         }
       });
     }
   }
-  if(cnyDate){
-    const eve=new Date(cnyDate); eve.setDate(eve.getDate()-1);
-    if(eve>=today) results.push({name:'年三十 團年飯 🍲', date:eve});
-  }
-  const fixed=[
-    {name:'元旦 🎉', m:1, d:1},
-    {name:'國慶日 🇨🇳', m:10, d:1},
-    {name:'聖誕節 🎄', m:12, d:25},
-  ];
+  if(cnyDate){ const eve=new Date(cnyDate); eve.setDate(eve.getDate()-1); if(eve>=today) results.push({name:'年三十 團年飯 🍲',date:eve}); }
+  const fixed=[{name:'元旦 🎉',m:1,d:1},{name:'國慶日 🇨🇳',m:10,d:1},{name:'聖誕節 🎄',m:12,d:25}];
   const foundFixed={};
   for(let y=today.getFullYear(); y<=today.getFullYear()+1; y++){
-    fixed.forEach(f=>{
-      if(foundFixed[f.name]) return;
-      const d=new Date(y, f.m-1, f.d);
-      if(d>=today){ foundFixed[f.name]=true; results.push({name:f.name, date:d}); }
-    });
+    fixed.forEach(f=>{ if(foundFixed[f.name]) return; const d=new Date(y,f.m-1,f.d); if(d>=today){ foundFixed[f.name]=true; results.push({name:f.name,date:d}); } });
   }
-  results.push({name:'母親節 💐', date:nthSunday(today.getFullYear(),5,2,today)});
-  results.push({name:'父親節 👔', date:nthSunday(today.getFullYear(),6,3,today)});
+  results.push({name:'母親節 💐',date:nthSunday(today.getFullYear(),5,2,today)});
+  results.push({name:'父親節 👔',date:nthSunday(today.getFullYear(),6,3,today)});
   return results.filter(r=>r.date>=today).sort((a,b)=>a.date-b.date);
 }
 function renderFestivals(){
   const list=findUpcomingFestivals().slice(0,4);
-  const box=document.getElementById('festival-box');
+  const box=$('festival-box');
   if(list.length===0){ box.innerHTML='暫時無節日資料'; return; }
   const today=new Date(); today.setHours(0,0,0,0);
   const next=list[0];
   const diff=Math.round((next.date-today)/86400000);
   let main = diff===0 ? `🎊 今日就係 ${next.name}！` : `下個節日：${next.name}　仲有 ${diff} 日`;
-  let rest = list.slice(1).map(f=>{
+  let rest=list.slice(1).map(f=>{
     const d=Math.round((f.date-today)/86400000);
-    return `<div class="festival-sub">${f.name}　${d}日後 (${f.date.getMonth()+1}月${f.date.getDate()}日)</div>`;
+    return `<div class="fest-sub">${f.name}　${d}日後 (${f.date.getMonth()+1}月${f.date.getDate()}日)</div>`;
   }).join('');
-  box.innerHTML = `<div class="festival-main">${main}</div>${rest}`;
+  box.innerHTML=`<div class="fest-main">${main}</div>${rest}`;
 }
 
-/* ===================== 時鐘 + 日期 ===================== */
+/* ===================== 時鐘 ===================== */
 function updateClock(){
-  const now=new Date();
-  const p2=n=>String(n).padStart(2,'0');
-  document.getElementById('clock').textContent = `${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
+  const now=new Date(); const p2=n=>String(n).padStart(2,'0');
+  $('clock').textContent=`${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
   const weekdays=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
-  document.getElementById('date-big').textContent =
-    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
+  $('date-big').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
   const lu=solar2lunar(now);
-  document.getElementById('lunar-big').textContent =
-    `農曆 ${lu.isLeap?'閏':''}${CN_MONTH[lu.month-1]}${cnDay(lu.day)}`;
+  $('lunar-big').textContent=`農曆 ${lu.isLeap?'閏':''}${CN_MONTH[lu.month-1]}${cnDay(lu.day)}`;
 }
 setInterval(updateClock,1000);
 
-/* ===================== 食藥提醒 ===================== */
+/* ===================== 食藥：一日幾次 ===================== */
+const MEAL_LABEL={empty:'空肚',after:'餐後',either:'餐前/後皆可'};
+const PRESETS={1:['08:00'],2:['08:00','20:00'],3:['08:00','13:00','19:00'],4:['08:00','12:00','17:00','21:00']};
+
 function loadMeds(){ return JSON.parse(localStorage.getItem('meds')||'[]'); }
 function saveMeds(m){ localStorage.setItem('meds', JSON.stringify(m)); }
-function renderMeds(){
-  const meds=loadMeds().sort((a,b)=>a.time.localeCompare(b.time));
-  const todayStr=new Date().toDateString();
-  const container=document.getElementById('med-list');
+function timeToMin(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
+
+/* ---- 新增表單：動態時間欄 ---- */
+function currentTimesFromInputs(){
+  return [...document.querySelectorAll('.med-time-input')].map(i=>i.value);
+}
+function renderTimeInputs(times){
+  const container=$('med-times-container');
   container.innerHTML='';
-  if(meds.length===0){ container.innerHTML='<div class="card" style="text-align:center;color:#999;">暫時未有食藥提醒</div>'; return; }
-  meds.forEach(med=>{
-    const takenToday = med.lastTaken===todayStr;
-    const div=document.createElement('div');
-    div.className='med-item';
-    div.innerHTML = `
-      <input type="checkbox" ${takenToday?'checked':''} onchange="toggleMedTaken('${med.id}', this.checked)">
-      <div style="flex:1">
-        <div style="font-size:1.4rem;font-weight:bold;">${med.name}</div>
-        <div style="font-size:1.1rem;color:#666;">⏰ ${med.time}${med.note?(' · '+med.note):''}</div>
-      </div>
-      <button class="big-btn" style="background:#999;padding:.5rem .8rem;" onclick="deleteMed('${med.id}')">刪除</button>`;
-    container.appendChild(div);
+  times.forEach((t,idx)=>{
+    const row=document.createElement('div');
+    row.className='time-row';
+    row.innerHTML = `<input type="time" class="med-time-input" value="${t||''}">
+      <button type="button" class="del-btn" data-remove-time="${idx}" ${times.length<=1?'disabled style="opacity:.4;"':''}>刪除</button>`;
+    container.appendChild(row);
   });
 }
-function toggleMedTaken(id, checked){
-  const meds=loadMeds(); const med=meds.find(m=>m.id===id);
-  if(med) med.lastTaken = checked ? new Date().toDateString() : null;
-  saveMeds(meds);
-}
-function deleteMed(id){
-  if(!confirm('確定要刪除呢個食藥提醒？')) return;
-  saveMeds(loadMeds().filter(m=>m.id!==id));
-  renderMeds();
-}
-document.getElementById('med-add-btn').addEventListener('click', ()=>{
-  const name=document.getElementById('med-name').value.trim();
-  const time=document.getElementById('med-time').value;
-  const note=document.getElementById('med-note').value.trim();
-  if(!name||!time){ alert('請填寫藥名同時間'); return; }
+renderTimeInputs(['']);
+$('med-times-container').addEventListener('click', e=>{
+  const btn=e.target.closest('[data-remove-time]');
+  if(btn){
+    const times=currentTimesFromInputs();
+    const idx=Number(btn.dataset.removeTime);
+    if(times.length>1){ times.splice(idx,1); renderTimeInputs(times); }
+  }
+});
+$('med-add-time').onclick=()=>{ const times=currentTimesFromInputs(); times.push(''); renderTimeInputs(times); };
+document.querySelectorAll('[data-preset]').forEach(b=>{
+  b.onclick=()=> renderTimeInputs(PRESETS[b.dataset.preset].slice());
+});
+
+$('med-add-btn').addEventListener('click', ()=>{
+  const name=$('med-name').value.trim();
+  const dose=$('med-dose').value.trim();
+  const meal=$('med-meal').value;
+  const note=$('med-note').value.trim();
+  const times=[...new Set(currentTimesFromInputs().filter(t=>t))].sort();
+  if(!name){ alert('請填寫藥物名稱'); return; }
+  if(times.length===0){ alert('請設定至少一個食藥時間'); return; }
   const meds=loadMeds();
-  meds.push({id:Date.now().toString(), name, time, note, lastTaken:null});
+  meds.push({id:Date.now().toString(), name, dose, meal, note, times, takenLog:{}});
   saveMeds(meds);
-  document.getElementById('med-name').value='';
-  document.getElementById('med-note').value='';
+  $('med-name').value=''; $('med-dose').value=''; $('med-note').value='';
+  renderTimeInputs(['']);
   renderMeds();
 });
-window.__alertedMeds = {};
-function triggerMedAlert(med){
+
+/* ---- 時間表渲染 (拆開每個時段一行) ---- */
+function flattenMedRows(){
+  const meds=loadMeds();
   const todayStr=new Date().toDateString();
-  if(window.__alertedMeds[med.id]===todayStr) return;
-  window.__alertedMeds[med.id]=todayStr;
+  const rows=[];
+  meds.forEach(med=>{
+    med.times.forEach(t=>{
+      rows.push({
+        key: med.id+'|'+t, medId: med.id, time: t,
+        name: med.name, dose: med.dose, meal: med.meal, note: med.note,
+        taken: med.takenLog && med.takenLog[t] === todayStr
+      });
+    });
+  });
+  return rows.sort((a,b)=>timeToMin(a.time)-timeToMin(b.time));
+}
+function renderMeds(){
+  const rows=flattenMedRows();
+  const tbody=$('med-tbody');
+  tbody.innerHTML='';
+  if(rows.length===0){
+    tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--muted);">暫時未有食藥提醒,請喺下面新增</td></tr>`;
+    $('med-updated').textContent='';
+    return;
+  }
+  const now=new Date(); const mins=now.getHours()*60+now.getMinutes();
+  let nextKey = rows.find(r=>!r.taken && timeToMin(r.time)>=mins)?.key;
+  if(!nextKey) nextKey = rows.find(r=>!r.taken)?.key;
+
+  rows.forEach(r=>{
+    const isNext = r.key===nextKey && !r.taken;
+    const tr=document.createElement('tr');
+    if(isNext) tr.classList.add('next');
+    const h=Number(r.time.split(':')[0]), mm=r.time.split(':')[1];
+    const part = h<6?'凌晨':h<12?'早上':h===12?'中午':h<18?'下午':'晚上';
+    const hh=h%12||12;
+    tr.innerHTML=`
+      <th scope="row">${part} ${hh}:${mm}${isNext?`<span class="next-tag">下一次</span>`:''}</th>
+      <td data-label="藥物" class="med">${r.name}</td>
+      <td data-label="劑量">${r.dose||'—'}</td>
+      <td data-label="空肚/餐後"><span class="badge ${r.meal}">${MEAL_LABEL[r.meal]}</span></td>
+      <td data-label="備註" class="${r.note?'':'none'}">${r.note||'—'}</td>
+      <td data-label="已食"><button class="take-btn ${r.taken?'done':''}" data-take="${r.key}">${r.taken?'已食 ✅':'我食咗'}</button></td>
+      <td data-label=""><button class="del-btn" data-deltime="${r.key}">刪除呢次</button></td>`;
+    tbody.appendChild(tr);
+  });
+  const t=new Date().toLocaleTimeString('zh-HK',{hour:'numeric',minute:'2-digit'});
+  $('med-updated').textContent=`· 現在時間 ${t}`;
+}
+$('med-tbody').addEventListener('click', e=>{
+  const takeBtn=e.target.closest('[data-take]');
+  const delBtn=e.target.closest('[data-deltime]');
+  if(takeBtn){
+    const [medId,time]=takeBtn.dataset.take.split('|');
+    const meds=loadMeds(); const med=meds.find(m=>m.id===medId);
+    const todayStr=new Date().toDateString();
+    if(med){
+      med.takenLog = med.takenLog||{};
+      med.takenLog[time] = (med.takenLog[time]===todayStr) ? null : todayStr;
+      saveMeds(meds); renderMeds();
+    }
+  }
+  if(delBtn){
+    if(!confirm('確定要刪除呢一次食藥時間？')) return;
+    const [medId,time]=delBtn.dataset.deltime.split('|');
+    let meds=loadMeds();
+    const med=meds.find(m=>m.id===medId);
+    if(med){
+      med.times=med.times.filter(t=>t!==time);
+      if(med.takenLog) delete med.takenLog[time];
+      if(med.times.length===0) meds=meds.filter(m=>m.id!==medId);
+      saveMeds(meds); renderMeds();
+    }
+  }
+});
+
+/* ---- 到時間自動彈banner提示 ---- */
+window.__alertedMeds={};
+function triggerMedAlert(med,time){
+  const todayStr=new Date().toDateString();
+  const key=med.id+'_'+time;
+  if(window.__alertedMeds[key]===todayStr) return;
+  window.__alertedMeds[key]=todayStr;
   if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]);
-  try{
-    const msg=new SpeechSynthesisUtterance('而家係食藥時間，請食 '+med.name);
-    msg.lang='zh-HK'; speechSynthesis.speak(msg);
-  }catch(e){}
-  const banner=document.getElementById('alert-banner');
+  try{ const msg=new SpeechSynthesisUtterance('而家係食藥時間，請食 '+med.name); msg.lang='zh-HK'; speechSynthesis.speak(msg); }catch(e){}
+  const banner=$('alert-banner');
   banner.style.display='flex';
-  banner.innerHTML = `
-    <div style="background:#d9480f;color:#fff;padding:1.6rem;border-radius:1.2rem;text-align:center;max-width:85%;">
-      <div style="font-size:1.6rem;font-weight:bold;">⏰ 食藥時間到！</div>
-      <div style="font-size:1.4rem;margin:.6rem 0;">${med.name} ${med.note?('('+med.note+')'):''}</div>
-      <button class="big-btn" style="background:#fff;color:#d9480f;font-size:1.3rem;" onclick="confirmMedTaken('${med.id}')">我食咗 ✅</button>
+  banner.innerHTML=`
+    <div class="banner-box">
+      <h3>⏰ 食藥時間到！</h3>
+      <div class="name">${med.name} ${med.dose?('· '+med.dose):''} ${med.note?('('+med.note+')'):''}</div>
+      <button class="take-btn" style="background:var(--dry);" onclick="confirmMedTaken('${med.id}','${time}')">我食咗 ✅</button>
     </div>`;
 }
-function confirmMedTaken(medId){
-  toggleMedTaken(medId, true);
-  document.getElementById('alert-banner').style.display='none';
+function confirmMedTaken(medId,time){
+  const meds=loadMeds(); const med=meds.find(m=>m.id===medId);
+  if(med){ med.takenLog=med.takenLog||{}; med.takenLog[time]=new Date().toDateString(); saveMeds(meds); }
+  $('alert-banner').style.display='none';
   renderMeds();
 }
 setInterval(()=>{
-  const now=new Date();
-  const hhmm=now.toTimeString().slice(0,5);
-  const todayStr=now.toDateString();
+  const now=new Date(); const hhmm=now.toTimeString().slice(0,5); const todayStr=now.toDateString();
   loadMeds().forEach(med=>{
-    if(med.time<=hhmm && med.lastTaken!==todayStr){
-      triggerMedAlert(med);
-    }
+    med.times.forEach(t=>{
+      const taken = med.takenLog && med.takenLog[t]===todayStr;
+      if(t<=hhmm && !taken){ triggerMedAlert(med,t); }
+    });
   });
 }, 20000);
+setInterval(renderMeds, 60000);
 
-/* ===================== 購物/事項清單 ===================== */
+/* ===================== 清單 ===================== */
 const QUICK_ITEMS=['米','菜','豉油','雞蛋','水果','廁紙','牛奶','麵包'];
 function renderQuick(){
-  const box=document.getElementById('quick-items');
-  box.innerHTML='';
+  const box=$('quick-items'); box.innerHTML='';
   QUICK_ITEMS.forEach(item=>{
     const btn=document.createElement('button');
-    btn.className='big-btn';
-    btn.textContent=item;
-    btn.onclick=()=>addShopItem(item);
+    btn.textContent=item; btn.onclick=()=>addShopItem(item);
     box.appendChild(btn);
   });
 }
 function loadShop(){ return JSON.parse(localStorage.getItem('shopList')||'[]'); }
 function saveShop(s){ localStorage.setItem('shopList', JSON.stringify(s)); }
-function addShopItem(text){
-  if(!text) return;
-  const list=loadShop();
-  list.push({id:Date.now().toString()+Math.random(), text, done:false});
-  saveShop(list); renderShop();
-}
-document.getElementById('shop-add-btn').onclick=()=>{
-  const input=document.getElementById('shop-input');
-  addShopItem(input.value.trim());
-  input.value='';
-};
+function addShopItem(text){ if(!text) return; const list=loadShop(); list.push({id:Date.now().toString()+Math.random(), text, done:false}); saveShop(list); renderShop(); }
+$('shop-add-btn').onclick=()=>{ const input=$('shop-input'); addShopItem(input.value.trim()); input.value=''; };
 function renderShop(){
-  const list=loadShop();
-  const container=document.getElementById('shop-list');
-  container.innerHTML='';
+  const list=loadShop(); const container=$('shop-list'); container.innerHTML='';
+  if(list.length===0){ container.innerHTML='<p style="color:var(--muted);text-align:center;">暫時無項目</p>'; return; }
   list.forEach(item=>{
-    const div=document.createElement('div');
-    div.className='shop-item';
-    div.innerHTML=`
-      <input type="checkbox" ${item.done?'checked':''} onchange="toggleShop('${item.id}', this.checked)">
-      <div style="flex:1; ${item.done?'text-decoration:line-through;color:#999;':''}">${item.text}</div>
-      <button class="big-btn" style="background:#999;padding:.5rem .8rem;" onclick="deleteShop('${item.id}')">刪除</button>`;
+    const div=document.createElement('div'); div.className='shop-row';
+    div.innerHTML=`<input type="checkbox" ${item.done?'checked':''} data-toggle="${item.id}">
+      <div class="txt ${item.done?'done':''}">${item.text}</div>
+      <button class="del-btn" data-del="${item.id}">刪除</button>`;
     container.appendChild(div);
   });
 }
-function toggleShop(id, checked){
-  const list=loadShop(); const it=list.find(i=>i.id===id);
-  if(it) it.done=checked;
-  saveShop(list); renderShop();
-}
-function deleteShop(id){
-  saveShop(loadShop().filter(i=>i.id!==id)); renderShop();
-}
-document.getElementById('shop-clear-btn').onclick=()=>{
-  if(confirm('清走所有已打勾嘅項目？')){
-    saveShop(loadShop().filter(i=>!i.done)); renderShop();
-  }
-};
+$('shop-list').addEventListener('click', e=>{
+  const toggle=e.target.closest('[data-toggle]'); const del=e.target.closest('[data-del]');
+  if(toggle){ const list=loadShop(); const it=list.find(i=>i.id===toggle.dataset.toggle); if(it) it.done=toggle.checked; saveShop(list); renderShop(); }
+  if(del){ saveShop(loadShop().filter(i=>i.id!==del.dataset.del)); renderShop(); }
+});
+$('shop-clear-btn').onclick=()=>{ if(confirm('清走所有已剔項目？')){ saveShop(loadShop().filter(i=>!i.done)); renderShop(); } };
 
-/* ===================== 體重紀錄 ===================== */
+/* ===================== 體重 (可補記之前日期) ===================== */
 function loadWeights(){ return JSON.parse(localStorage.getItem('weights')||'[]'); }
 function saveWeights(w){ localStorage.setItem('weights', JSON.stringify(w)); }
-document.getElementById('weight-add-btn').onclick=()=>{
-  const val=parseFloat(document.getElementById('weight-input').value);
-  if(!val || val<=0){ alert('請輸入正確體重(公斤)'); return; }
-  const list=loadWeights().filter(w=>w.date!==new Date().toISOString().slice(0,10));
-  list.push({date:new Date().toISOString().slice(0,10), kg:val});
-  saveWeights(list);
-  document.getElementById('weight-input').value='';
+
+$('weight-date').value = todayISO();
+$('weight-date').max = todayISO();
+
+$('weight-add-btn').onclick=()=>{
+  const val=parseFloat($('weight-input').value);
+  const date=$('weight-date').value || todayISO();
+  if(!val||val<=0){ alert('請輸入正確體重(公斤)'); return; }
+  const list=loadWeights();
+  const existing=list.find(w=>w.date===date);
+  if(existing && !confirm(`${date} 已經有紀錄 (${existing.kg} kg)，要更新成 ${val} kg 嗎？`)) return;
+  const filtered=list.filter(w=>w.date!==date);
+  filtered.push({date, kg:val});
+  saveWeights(filtered);
+  $('weight-input').value='';
+  $('weight-date').value=todayISO();
   renderWeights();
 };
 function renderWeights(){
   const list=loadWeights().sort((a,b)=>a.date.localeCompare(b.date));
-  const tbody=document.getElementById('weight-tbody');
-  tbody.innerHTML='';
+  const tbody=$('weight-tbody'); tbody.innerHTML='';
   list.slice().reverse().forEach(w=>{
     const lb=(w.kg*2.20462).toFixed(1);
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${w.date}</td><td>${w.kg.toFixed(1)}</td><td>${lb}</td>
-      <td><button class="big-btn" style="background:#999;padding:.3rem .6rem;font-size:.9rem;" onclick="deleteWeight('${w.date}')">刪除</button></td>`;
+    tr.innerHTML=`<td data-label="日期">${w.date}</td><td data-label="公斤">${w.kg.toFixed(1)}</td><td data-label="英磅">${lb}</td>
+      <td data-label=""><button class="del-btn" data-wdel="${w.date}">刪除</button></td>`;
     tbody.appendChild(tr);
   });
   drawWeightChart(list);
 }
-function deleteWeight(date){
-  saveWeights(loadWeights().filter(w=>w.date!==date));
-  renderWeights();
-}
+$('weight-tbody').addEventListener('click', e=>{
+  const del=e.target.closest('[data-wdel]');
+  if(del){ saveWeights(loadWeights().filter(w=>w.date!==del.dataset.wdel)); renderWeights(); }
+});
 function drawWeightChart(list){
-  const canvas=document.getElementById('weight-canvas');
-  const ctx=canvas.getContext('2d');
-  const w=canvas.width=canvas.clientWidth;
-  const h=canvas.height=256;
+  const canvas=$('weight-canvas'); const ctx=canvas.getContext('2d');
+  const w=canvas.width=canvas.clientWidth||300; const h=canvas.height=240;
   ctx.clearRect(0,0,w,h);
-  if(list.length<2){
-    ctx.font='18px sans-serif'; ctx.fillStyle='#999';
-    ctx.fillText('輸入多過一次體重先會有趨勢圖', 10, h/2);
-    return;
-  }
-  const data=list.slice(-20);
-  const kgs=data.map(d=>d.kg);
-  const min=Math.min(...kgs)-1, max=Math.max(...kgs)+1;
-  const padding=34;
+  if(list.length<2){ ctx.font='16px sans-serif'; ctx.fillStyle='#888'; ctx.fillText('輸入多過一次體重先會有趨勢圖',10,h/2); return; }
+  const data=list.slice(-20); const kgs=data.map(d=>d.kg);
+  const min=Math.min(...kgs)-1, max=Math.max(...kgs)+1; const padding=34;
   const stepX=(w-padding*2)/(data.length-1);
-  const yPos=kg => h-padding - (kg-min)/(max-min)*(h-padding*2);
-  ctx.strokeStyle='#d9480f'; ctx.lineWidth=3; ctx.beginPath();
-  data.forEach((d,i)=>{
-    const x=padding+i*stepX, y=yPos(d.kg);
-    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-  });
+  const yPos=kg => h-padding-(kg-min)/(max-min)*(h-padding*2);
+  ctx.strokeStyle='#1b6ca8'; ctx.lineWidth=3; ctx.beginPath();
+  data.forEach((d,i)=>{ const x=padding+i*stepX, y=yPos(d.kg); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
   ctx.stroke();
   data.forEach((d,i)=>{
     const x=padding+i*stepX, y=yPos(d.kg);
-    ctx.fillStyle='#d9480f';
-    ctx.beginPath(); ctx.arc(x,y,5,0,2*Math.PI); ctx.fill();
-    ctx.fillStyle='#333'; ctx.font='13px sans-serif';
-    ctx.fillText(d.kg.toFixed(1), x-12, y-10);
+    ctx.fillStyle='#1b6ca8'; ctx.beginPath(); ctx.arc(x,y,5,0,2*Math.PI); ctx.fill();
+    ctx.fillStyle='#333'; ctx.font='12px sans-serif'; ctx.fillText(d.kg.toFixed(1), x-12, y-10);
   });
-  ctx.fillStyle='#666'; ctx.font='12px sans-serif';
-  data.forEach((d,i)=>{
-    const x=padding+i*stepX;
-    ctx.fillText(d.date.slice(5), x-16, h-6);
-  });
+  ctx.fillStyle='#666'; ctx.font='11px sans-serif';
+  data.forEach((d,i)=>{ const x=padding+i*stepX; ctx.fillText(d.date.slice(5), x-16, h-6); });
 }
 
 /* ===================== 初始化 ===================== */
-updateClock();
-renderFestivals();
-renderMeds();
-renderQuick();
-renderShop();
-renderWeights();
+updateClock(); renderFestivals(); renderMeds(); renderQuick(); renderShop(); renderWeights();
 setInterval(renderFestivals, 3600000);
 window.addEventListener('resize', ()=>renderWeights());
+</script>
+
+<!-- ===================== 天氣 (香港天文台) ===================== -->
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
+  const OCF = 'https://maps.weather.gov.hk/ocf/dat/HKO.xml';
+  const ICON_URL = n => `https://www.hko.gov.hk/images/HKOWxIconOutline/pic${n}.png`;
+  const RAIN = new Set([53, 54, 62, 63, 64, 65]);
+
+  const ICONS = {
+    50: ['天晴', '☀️'], 51: ['間中有陽光', '🌤️'], 52: ['短暫陽光', '⛅'],
+    53: ['間中有陽光,有驟雨', '🌦️'], 54: ['驟雨', '🌦️'],
+    60: ['多雲', '☁️'], 61: ['密雲', '☁️'],
+    62: ['微雨', '🌧️'], 63: ['落雨', '🌧️'], 64: ['大雨', '🌧️'], 65: ['雷暴', '⛈️'],
+    70: ['天色良好', '🌙'], 71: ['天色良好', '🌙'], 72: ['天色良好', '🌙'],
+    73: ['天色良好', '🌙'], 74: ['天色良好', '🌙'], 75: ['天色良好', '🌙'],
+    76: ['大致多雲', '☁️'], 77: ['天色大致良好', '🌙'],
+    80: ['大風', '💨'], 81: ['乾燥', '🍂'], 82: ['潮濕', '💧'],
+    83: ['有霧', '🌫️'], 84: ['薄霧', '🌫️'], 85: ['煙霞', '🌫️'],
+    90: ['炎熱', '🥵'], 91: ['和暖', '🙂'], 92: ['清涼', '🧥'], 93: ['寒冷', '🥶']
+  };
+
+  const hk = (offsetMs = 0) => new Date(Date.now() + 8 * 3600e3 + offsetMs);
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+  const hourKey = d => ymd(d) + pad(d.getUTCHours());
+  const fmtHour = h => {
+    const part = h < 6 ? '凌晨' : h < 12 ? '早上' : h === 12 ? '中午' : h < 18 ? '下午' : '晚上';
+    return `${part} ${h % 12 || 12} 時`;
+  };
+
+  async function getJSON(url, ms = 12000) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function parseTemps(text = '') {
+    const range = text.match(/氣溫介乎(?:約)?(\d{1,2})(?:度)?[至到](\d{1,2})度/);
+    if (range) return { min: +range[1], max: +range[2] };
+    const lo = text.match(/最低氣溫[^\d。]{0,6}(\d{1,2})度/);
+    const hi = text.match(/最高氣溫[^\d。]{0,6}(\d{1,2})度/);
+    return { min: lo ? +lo[1] : null, max: hi ? +hi[1] : null };
+  }
+
+  function renderCurrent(now) {
+    const temps = now.temperature?.data || [];
+    const t = temps.find(d => d.place === '香港天文台') || temps[0];
+    $('t-now').textContent = t ? t.value : '--';
+    $('rh').textContent = now.humidity?.data?.[0]?.value ?? '--';
+
+    const code = Array.isArray(now.icon) ? Number(now.icon[0]) : NaN;
+    const [label, emoji] = ICONS[code] || ['', '🌡️'];
+    const img = $('wx-img'), em = $('wx-emoji');
+    em.textContent = emoji;
+    $('wx-label').textContent = label;
+    if (ICONS[code]) {
+      img.onerror = () => { img.hidden = true; em.hidden = false; };
+      img.onload = () => { img.hidden = false; em.hidden = true; };
+      img.alt = label;
+      img.src = ICON_URL(code);
+    } else {
+      img.hidden = true; em.hidden = false;
+    }
+
+    const list = $('warnings');
+    list.replaceChildren();
+    const msgs = Array.isArray(now.warningMessage) ? now.warningMessage : [];
+    msgs.filter(Boolean).forEach(m => {
+      const li = document.createElement('li');
+      li.textContent = '⚠️ ' + m;
+      list.append(li);
+    });
+
+    if (now.updateTime) {
+      const time = new Date(now.updateTime).toLocaleTimeString('zh-HK',
+        { timeZone: 'Asia/Hong_Kong', hour: 'numeric', minute: '2-digit' });
+      $('updated').textContent = `· ${time} 更新`;
+    }
+    return code;
+  }
+
+  function renderRange(flw, ocfDay) {
+    const period = flw?.forecastPeriod || '';
+    const forToday = !period || period.includes('今日');
+    let { min, max } = parseTemps(flw?.forecastDesc);
+    let label = forToday ? '今日氣溫' : '今晚至明日氣溫';
+
+    const oMin = ocfDay?.ForecastMinimumTemperature, oMax = ocfDay?.ForecastMaximumTemperature;
+    if (!forToday && oMin != null && oMax != null) {
+      min = Math.round(oMin); max = Math.round(oMax); label = '今日氣溫';
+    } else {
+      if (min == null && oMin != null) min = Math.round(oMin);
+      if (max == null && oMax != null) max = Math.round(oMax);
+    }
+
+    $('range-label').textContent = label;
+    $('t-range').textContent =
+      min != null && max != null ? `${Math.min(min, max)}℃ – ${Math.max(min, max)}℃`
+      : max != null ? `最高約 ${max}℃`
+      : min != null ? `最低約 ${min}℃`
+      : '未有資料';
+  }
+
+  function renderRain(now, flw, ocf, ocfDay, code) {
+    const box = $('rain'), chips = $('rain-chips');
+    chips.replaceChildren();
+
+    const maxRain = Math.max(0, ...(now.rainfall?.data || []).map(d => Number(d.max) || 0));
+    const rainingNow = RAIN.has(code) || maxRain > 0;
+
+    const hourly = Array.isArray(ocf?.HourlyWeatherForecast) ? ocf.HourlyWeatherForecast : null;
+    const from = hourKey(hk(-3600e3)), to = hourKey(hk(24 * 3600e3)), today = ymd(hk());
+    const slots = (hourly || []).filter(h => {
+      const k = String(h.ForecastHour);
+      return k.length === 10 && k >= from && k <= to && RAIN.has(Number(h.ForecastWeather));
+    });
+    const textHasRain = /[雨雷]/.test(flw?.forecastDesc || '');
+
+    slots.forEach(s => {
+      const k = String(s.ForecastHour);
+      const day = k.slice(0, 8) === today ? '今日' : '聽日';
+      const thunder = Number(s.ForecastWeather) === 65;
+      const li = document.createElement('li');
+      li.textContent = `${thunder ? '⛈️' : '🌧️'} ${day}${fmtHour(+k.slice(8))}前後`;
+      chips.append(li);
+    });
+
+    let title;
+    if (rainingNow && slots.length) title = '☔ 而家有雨,以下時段仲有機會落雨';
+    else if (rainingNow) title = '☔ 而家有雨,出門記得帶遮';
+    else if (slots.length) title = '☔ 預計以下時段有機會落雨';
+    else if (textHasRain) title = '☔ 天氣預測提到有雨,但未有確實時段';
+    else if (hourly) title = '✅ 未來 24 小時預計唔會落雨';
+    else title = '✅ 天氣預測未有提及落雨';
+    $('rain-title').textContent = title;
+
+    const wet = rainingNow || slots.length > 0 || textHasRain;
+    box.className = 'rain ' + (wet ? 'wet' : 'dry');
+
+    const notes = [];
+    if (ocfDay?.ForecastChanceOfRain) notes.push(`今日降雨概率 ${ocfDay.ForecastChanceOfRain}`);
+    if (slots.length) notes.push('時段係天文台電腦模式每 3 小時嘅估算,只供參考');
+    else if (textHasRain) notes.push('詳情請睇下面嘅天氣預測');
+    $('rain-note').textContent = notes.join(' · ');
+  }
+
+  let hasData = false;
+
+  async function load() {
+    const btn = $('refresh'), status = $('wx-status');
+    btn.disabled = true;
+    try {
+      const [nowR, flwR, ocfR] = await Promise.allSettled([
+        getJSON(API + 'rhrread'),
+        getJSON(API + 'flw'),
+        getJSON(OCF, 8000)
+      ]);
+      if (nowR.status !== 'fulfilled') throw nowR.reason;
+
+      const now = nowR.value;
+      const flw = flwR.status === 'fulfilled' ? flwR.value : null;
+      const ocf = ocfR.status === 'fulfilled' ? ocfR.value : null;
+      const today = ymd(hk());
+      const ocfDay = Array.isArray(ocf?.DailyForecast)
+        ? ocf.DailyForecast.find(d => String(d.ForecastDate) === today) : null;
+
+      const code = renderCurrent(now);
+      renderRange(flw, ocfDay);
+      renderRain(now, flw, ocf, ocfDay, code);
+      $('fc-period').textContent = flw?.forecastPeriod || '天文台天氣預測';
+      $('fc-text').textContent = flw?.forecastDesc || '暫時未能取得預測文字。';
+
+      hasData = true;
+      status.hidden = true;
+      status.className = 'status';
+      $('wx-body').hidden = false;
+    } catch (err) {
+      console.error(err);
+      status.hidden = false;
+      status.className = 'status error';
+      status.textContent = hasData
+        ? '更新失敗,以下係上一次嘅資料。請檢查網絡再撳「更新天氣」。'
+        : '暫時攞唔到天文台資料。請檢查網絡再撳「更新天氣」。';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  $('refresh').addEventListener('click', load);
+  load();
+  setInterval(load, 10 * 60 * 1000);
+})();
 </script>
 </body>
 </html>
