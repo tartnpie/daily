@@ -112,6 +112,7 @@
   .none { color:var(--muted); }
   tr.next { background:var(--amber-soft); box-shadow:inset 5px 0 0 #e0a100; }
   .next-tag { display:inline-block; margin-left:.5rem; background:#e0a100; color:#fff; border-radius:6px; padding:0 .45rem; font-size:.75rem; font-weight:700; vertical-align:middle; }
+  .fixed-tag { display:inline-block; margin-left:.5rem; background:#9aa9b4; color:#fff; border-radius:6px; padding:0 .45rem; font-size:.72rem; font-weight:700; vertical-align:middle; }
   .take-btn { background:var(--dry); padding:.35rem .9rem; font-size:.9rem; }
   .take-btn.done { background:#aab7bf; }
   .del-btn { background:#fff; color:var(--warn); border:1.5px solid var(--warn); padding:.3rem .8rem; font-size:.85rem; }
@@ -484,11 +485,38 @@ function updateClock(){
 }
 setInterval(updateClock,1000);
 
-/* ===================== 食藥：一日幾次 ===================== */
+/* ===================== 食藥：常駐預設藥 + 一日幾次 ===================== */
 const MEAL_LABEL={empty:'空肚',after:'餐後',either:'餐前/後皆可'};
 const PRESETS={1:['08:00'],2:['08:00','20:00'],3:['08:00','13:00','19:00'],4:['08:00','12:00','17:00','21:00']};
 
-function loadMeds(){ return JSON.parse(localStorage.getItem('meds')||'[]'); }
+/* 下面3種藥係「常駐預設」：就算刪咗/清咗緩存，每次載入都會自動補返，
+   亦唔會喺畫面出現「刪除」按鈕。想改佈局可以直接編輯呢個陣列。 */
+const DEFAULT_MEDS=[
+  { id:'default-uric',    name:'尿酸藥', dose:'1 粒', meal:'empty',  note:'',       times:['08:00'], fixed:true },
+  { id:'default-b12',     name:'B12',    dose:'1 粒', meal:'either', note:'會精神', times:['09:00'], fixed:true },
+  { id:'default-calcium', name:'鈣片',   dose:'1 粒', meal:'after',  note:'',       times:['13:00'], fixed:true }
+];
+
+function loadMeds(){
+  let meds = JSON.parse(localStorage.getItem('meds')||'[]');
+  let changed=false;
+  DEFAULT_MEDS.forEach(def=>{
+    const existing = meds.find(m=>m.id===def.id);
+    if(!existing){
+      meds.push({ ...def, times: def.times.slice(), takenLog:{} });
+      changed=true;
+    } else {
+      if(!existing.fixed){ existing.fixed=true; changed=true; }
+      if(!existing.takenLog){ existing.takenLog={}; changed=true; }
+      // 保證常駐藥至少有一個時間（如果整個 times 被外力清走就補返預設）
+      if(!Array.isArray(existing.times) || existing.times.length===0){
+        existing.times = def.times.slice(); changed=true;
+      }
+    }
+  });
+  if(changed) localStorage.setItem('meds', JSON.stringify(meds));
+  return meds;
+}
 function saveMeds(m){ localStorage.setItem('meds', JSON.stringify(m)); }
 function timeToMin(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
 
@@ -530,7 +558,7 @@ $('med-add-btn').addEventListener('click', ()=>{
   if(!name){ alert('請填寫藥物名稱'); return; }
   if(times.length===0){ alert('請設定至少一個食藥時間'); return; }
   const meds=loadMeds();
-  meds.push({id:Date.now().toString(), name, dose, meal, note, times, takenLog:{}});
+  meds.push({id:Date.now().toString(), name, dose, meal, note, times, fixed:false, takenLog:{}});
   saveMeds(meds);
   $('med-name').value=''; $('med-dose').value=''; $('med-note').value='';
   renderTimeInputs(['']);
@@ -547,6 +575,7 @@ function flattenMedRows(){
       rows.push({
         key: med.id+'|'+t, medId: med.id, time: t,
         name: med.name, dose: med.dose, meal: med.meal, note: med.note,
+        fixed: !!med.fixed,
         taken: med.takenLog && med.takenLog[t] === todayStr
       });
     });
@@ -575,12 +604,12 @@ function renderMeds(){
     const hh=h%12||12;
     tr.innerHTML=`
       <th scope="row">${part} ${hh}:${mm}${isNext?`<span class="next-tag">下一次</span>`:''}</th>
-      <td data-label="藥物" class="med">${r.name}</td>
+      <td data-label="藥物" class="med">${r.name}${r.fixed?' <span class="fixed-tag">常駐</span>':''}</td>
       <td data-label="劑量">${r.dose||'—'}</td>
       <td data-label="空肚/餐後"><span class="badge ${r.meal}">${MEAL_LABEL[r.meal]}</span></td>
       <td data-label="備註" class="${r.note?'':'none'}">${r.note||'—'}</td>
       <td data-label="已食"><button class="take-btn ${r.taken?'done':''}" data-take="${r.key}">${r.taken?'已食 ✅':'我食咗'}</button></td>
-      <td data-label=""><button class="del-btn" data-deltime="${r.key}">刪除呢次</button></td>`;
+      <td data-label="">${r.fixed ? '<span class="none">—</span>' : `<button class="del-btn" data-deltime="${r.key}">刪除呢次</button>`}</td>`;
     tbody.appendChild(tr);
   });
   const t=new Date().toLocaleTimeString('zh-HK',{hour:'numeric',minute:'2-digit'});
@@ -600,15 +629,17 @@ $('med-tbody').addEventListener('click', e=>{
     }
   }
   if(delBtn){
-    if(!confirm('確定要刪除呢一次食藥時間？')) return;
     const [medId,time]=delBtn.dataset.deltime.split('|');
-    let meds=loadMeds();
+    const meds=loadMeds();
     const med=meds.find(m=>m.id===medId);
+    if(med && med.fixed){ alert('呢種藥已設定為常駐提醒,未能刪除。'); return; }
+    if(!confirm('確定要刪除呢一次食藥時間？')) return;
+    let newMeds=meds;
     if(med){
       med.times=med.times.filter(t=>t!==time);
       if(med.takenLog) delete med.takenLog[time];
-      if(med.times.length===0) meds=meds.filter(m=>m.id!==medId);
-      saveMeds(meds); renderMeds();
+      if(med.times.length===0) newMeds=meds.filter(m=>m.id!==medId);
+      saveMeds(newMeds); renderMeds();
     }
   }
 });
