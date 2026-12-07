@@ -428,6 +428,18 @@ const LUNAR_FESTIVALS=[
   {name:'端午節',m:5,d:5,emoji:'🛶'},{name:'中元節',m:7,d:15,emoji:'🙏'},
   {name:'中秋節',m:8,d:15,emoji:'🥮'},{name:'重陽節',m:9,d:9,emoji:'🧓'},
 ];
+/* ===================== 節氣 (計冬至用) ===================== */
+// 24節氣由「小寒」開始計,0=小寒 ... 23=冬至
+const S_TERM_INFO = [0,21208,42467,63836,85337,107014,128867,150921,173149,195551,
+  218072,240693,263343,285989,308563,331033,353350,375494,397447,419210,
+  440795,462224,483532,504758];
+function solarTermDate(year, n){
+  // 以1900年1月6日02:05 UTC做基準,加返對應分鐘數,再轉做香港日子
+  const ms = Date.UTC(1900,0,6,2,5,0) + (31556925974.7*(year-1900) + S_TERM_INFO[n]*60000);
+  const hk = new Date(ms + 8*3600*1000); // 位移做香港時間(UTC+8)
+  return new Date(hk.getUTCFullYear(), hk.getUTCMonth(), hk.getUTCDate());
+}
+function dongZhiDate(year){ return solarTermDate(year, 23); } // 冬至 = 第24個節氣
 function nthSunday(year,month,n,today){
   let d=new Date(year,month-1,1), count=0;
   while(true){ if(d.getDay()===0){ count++; if(count===n) break; } d.setDate(d.getDate()+1); }
@@ -454,6 +466,13 @@ function findUpcomingFestivals(){
   const foundFixed={};
   for(let y=today.getFullYear(); y<=today.getFullYear()+1; y++){
     fixed.forEach(f=>{ if(foundFixed[f.name]) return; const d=new Date(y,f.m-1,f.d); if(d>=today){ foundFixed[f.name]=true; results.push({name:f.name,date:d}); } });
+  }
+  // 冬至 (節氣,唔係農曆節日,獨立計)
+  for(let y=today.getFullYear(); y<=today.getFullYear()+1; y++){
+    const dz = dongZhiDate(y);
+    if(dz>=today && !results.some(r=>r.name.startsWith('冬至'))){
+      results.push({name:'冬至 🥣', date:dz});
+    }
   }
   results.push({name:'母親節 💐',date:nthSunday(today.getFullYear(),5,2,today)});
   results.push({name:'父親節 👔',date:nthSunday(today.getFullYear(),6,3,today)});
